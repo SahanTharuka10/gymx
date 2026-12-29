@@ -146,10 +146,17 @@ const actions = {
   closeSheet: () => closeSheet(),
   confirmYes: () => confirmResolve && confirmResolve(),
   exercise: d => go('exercise/' + encodeURIComponent(d.name)),
-  howto: d => openSheet(d.name, motionArt(d.name) + '<ol class="steps">' + exInfo(d.name).steps.map(s => '<li>' + s + '</li>').join('') + '</ol>'),
-  motionToggle: (d, el) => {
-    const svg = el.parentElement.querySelector('svg');
-    if (svg.animationsPaused()) { svg.unpauseAnimations(); el.textContent = 'Pause'; } else { svg.pauseAnimations(); el.textContent = 'Play'; }
+  howto: d => openSheet(d.name, demoOf(d.name) ? videoDemo(d.name) + formNotes(d.name)
+    : formNotes(d.name) + '<a class="btn soft-btn block" href="' + searchVideos(d.name) + '" target="_blank" rel="noopener">' + icon('play') + 'Find videos on YouTube</a>'),
+  playDemo: (d, el) => {
+    const box = el.closest('.demo'), name = box.dataset.name, which = d.v === 'full' ? 'full' : 'quick';
+    if (box.querySelector('iframe')?.dataset.v === which) return;
+    if (!navigator.onLine) { toast('Videos need an internet connection.'); return; }
+    const v = demoOf(name)[which], by = box.querySelector('.credit a');
+    box.querySelector('.stage').innerHTML = playerFrame(name, which);
+    box.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === which));
+    by.href = youtubePage(v.id);
+    by.textContent = v.by + ' on YouTube';
   },
   trainTab: d => { ui.trainTab = d.v; render(); },
   muscle: d => { ui.muscle = d.v; render(); },
@@ -412,7 +419,8 @@ let day = today(), pending = false;
 /* Re-render without pulling the keyboard out from under someone typing. */
 function refresh() {
   const a = document.activeElement;
-  if ($('sheet') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|file)$/.test(a.type))) { pending = true; return; }
+  /* Redrawing would also stop a video that is playing. */
+  if ($('sheet') || document.querySelector('.stage iframe') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|file)$/.test(a.type))) { pending = true; return; }
   pending = false;
   render();
 }

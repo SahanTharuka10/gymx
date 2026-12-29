@@ -1,7 +1,7 @@
 /* GymMate service worker: offline support, live updates and reminder taps. */
-const SHELL = 'gymmate-shell-4';
+const SHELL = 'gymmate-shell-5';
 const IMAGES = 'gymmate-img';
-const FILES = ['./', './index.html', './app.css', './data.js', './store.js', './ui.js', './motion.js', './reminders.js', './workout.js', './screens.js', './pro.js', './setup.js', './app.js', './manifest.webmanifest', './icon.png', './icon512.png', './icon-180.png', './shoulders-700.woff2', './shoulders-800.woff2', './shoulders-900.woff2'];
+const FILES = ['./', './index.html', './app.css', './data.js', './demos.js', './store.js', './ui.js', './reminders.js', './workout.js', './screens.js', './pro.js', './setup.js', './app.js', './manifest.webmanifest', './icon.png', './icon512.png', './icon-180.png', './shoulders-700.woff2', './shoulders-800.woff2', './shoulders-900.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -52,7 +52,7 @@ self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin === 'https://images.unsplash.com') e.respondWith(photo(request));
+  if (url.origin === 'https://images.unsplash.com' || url.origin === 'https://i.ytimg.com') e.respondWith(photo(request));
   else if (url.origin === self.location.origin && !url.pathname.includes('/api/')) e.respondWith(fresh(e));
 });
 

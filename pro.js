@@ -114,8 +114,8 @@ function muscleSets(days = 7) {
 }
 
 /* Front and back figures, drawn for GymMate. */
-function muscleMap(sets, mini = false) {
-  const tap = m => mini ? '' : ' data-act="muscleInfo" data-m="' + m + '"';
+function muscleMap(sets, mini = false, focus = '') {
+  const tap = m => mini || focus ? '' : ' data-act="muscleInfo" data-m="' + m + '"';
   const part = (m, shape) => '<g class="mus lv' + volumeLevel(sets[m]) + '"' + tap(m) + '>' + shape + '</g>';
   const oval = (x, y, rx, ry, turn = 0) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '"' + (turn ? ' transform="rotate(' + turn + ' ' + x + ' ' + y + ')"' : '') + '/>';
   const path = d => '<path d="' + d + '"/>';
@@ -136,7 +136,7 @@ function muscleMap(sets, mini = false) {
     part('Glutes', oval(42.500, 109, 8.500, 10) + oval(57.500, 109, 8.500, 10)) +
     part('Hamstrings', oval(40.500, 142, 7.500, 21, 4) + oval(59.500, 142, 7.500, 21, -4)) +
     part('Calves', oval(39, 180, 6, 16) + oval(61, 180, 6, 16));
-  const label = 'Muscles trained: ' + (MUSCLE_GROUPS.filter(m => sets[m]).map(m => m + ' ' + sets[m] + ' sets').join(', ') || 'none yet');
+  const label = focus || 'Muscles trained: ' + (MUSCLE_GROUPS.filter(m => sets[m]).map(m => m + ' ' + sets[m] + ' sets').join(', ') || 'none yet');
   return '<div class="musclemap' + (mini ? ' mini' : '') + '" role="img" aria-label="' + label + '"><figure><svg viewBox="0 0 100 220">' + front + '</svg>' + (mini ? '' : '<figcaption>Front</figcaption>') + '</figure><figure><svg viewBox="0 0 100 220">' + back + '</svg>' + (mini ? '' : '<figcaption>Back</figcaption>') + '</figure></div>';
 }
 

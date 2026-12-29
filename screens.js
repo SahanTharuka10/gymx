@@ -95,19 +95,66 @@ function screenPlan(i) {
     '<div class="stickybar">' + btn(icon('play') + 'Start workout', 'startPlan', 'primary block', 'data-i="' + i + '"') + '</div></div>';
 }
 
+/* ---------- video demos ---------- */
+
+const youtubePage = id => 'https://www.youtube.com/watch?v=' + id;
+const searchVideos = name => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' exercise form tutorial');
+const demoTone = name => 'tone-' + (worksOf(name)?.[2] || 'custom');
+
+/* The quick demo starts by itself, muted and looping, so one tap is enough on a phone.
+   The full guide waits for its own play button so that it starts with sound. */
+function playerFrame(name, which) {
+  const v = demoOf(name)[which];
+  const loop = which === 'quick' ? 'autoplay=1&mute=1&loop=1&playlist=' + v.id + '&' : '';
+  return '<iframe data-v="' + which + '" src="https://www.youtube-nocookie.com/embed/' + v.id + '?' + loop + 'playsinline=1&rel=0" title="' + esc(name) + ' video by ' + esc(v.by) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+}
+
+function videoDemo(name) {
+  const d = demoOf(name);
+  const second = d.full.sec < d.quick.sec + 30 ? 'Second demo' : 'Full guide';
+  return '<div class="demo ' + demoTone(name) + '" data-name="' + esc(name) + '">' +
+    '<div class="stage"><button class="stagebtn" data-act="playDemo" data-v="quick" aria-label="Play the ' + esc(name) + ' demo video">' +
+    '<img class="ph poster" src="' + esc(photoUrl(posterOf(name))) + '" alt="" crossorigin="anonymous" decoding="async">' +
+    '<span class="playplate">' + icon('play') + '</span></button></div>' +
+    '<div class="seg" role="group" aria-label="Choose a video">' +
+    '<button data-act="playDemo" data-v="quick" aria-pressed="true">Quick demo <small>' + clock(d.quick.sec) + '</small></button>' +
+    '<button data-act="playDemo" data-v="full" aria-pressed="false">' + second + ' <small>' + clock(d.full.sec) + '</small></button></div>' +
+    '<p class="credit">Video by <a href="' + youtubePage(d.quick.id) + '" target="_blank" rel="noopener">' + esc(d.quick.by) + ' on YouTube</a></p>' +
+    (navigator.onLine ? '' : '<p class="soft">You are offline. Videos need internet; the form notes below still work.</p>') +
+    '</div>';
+}
+
+function formNotes(name) {
+  const x = exInfo(name), d = demoOf(name);
+  return (x.steps.length ? section('How to do it', '<ol class="steps">' + x.steps.map(s => '<li>' + s + '</li>').join('') + '</ol>' + (d ? '<p class="breathe"><b>Breathing</b><span>' + d.breathe + '</span></p>' : '')) : '') +
+    (d ? section('Avoid these mistakes', '<ul class="avoid">' + d.avoid.map(m => '<li>' + icon('close') + '<span>' + m + '</span></li>').join('') + '</ul>') : '');
+}
+
+function musclesWorked(name) {
+  const work = worksOf(name);
+  if (!work) return '';
+  const [main, also] = work, sets = {};
+  main.forEach(m => { sets[m] = 99; });
+  also.forEach(m => { sets[m] = 1; });
+  const label = 'Works mainly ' + main.join(', ') + (also.length ? ', helped by ' + also.join(', ') : '');
+  return section('Muscles worked', '<div class="focus ' + demoTone(name) + '">' + muscleMap(sets, false, label) +
+    '<dl class="focuskey"><div><dt><i class="lv4"></i>Main</dt><dd>' + main.join(', ') + '</dd></div>' +
+    (also.length ? '<div><dt><i class="lv1"></i>Helping</dt><dd>' + also.join(', ') + '</dd></div>' : '') + '</dl></div>');
+}
+
 function screenExercise(name) {
   const x = EXERCISES[name];
   if (!x) return '<div class="wrap">' + topbar('Exercise', 'train') + empty('That exercise is not in the library.') + '</div>';
   const last = lastPerformance(name), best = records()[name];
   const history = S.workouts.map(w => { const e = w.ex.find(e => e.name === name); const top = e ? Math.max(0, ...e.sets.filter(t => t.done).map(t => t.weight)) : 0; return top ? { x: niceDate(w.date), y: toDisplay(top) } : null; }).filter(Boolean);
-  const media = x.photo
-    ? '<section class="banner">' + img(x.photo, 'hero') + '<button class="round glass" data-act="back" data-to="train" aria-label="Back">' + icon('back') + '</button><div><h1>' + esc(name) + '</h1></div></section>'
-    : '<div class="wrap">' + topbar(esc(name), 'train') + '</div>';
-  return media + '<div class="wrap"><div class="tags"><span>' + x.muscle + '</span>' + (x.also ? '<span>' + x.also + '</span>' : '') + '<span>' + x.gear + '</span></div>' +
-    (x.steps.length ? section('How to move', motionArt(name) + '<ol class="steps">' + x.steps.map(s => '<li>' + s + '</li>').join('') + '</ol>') : '') +
+  return '<div class="wrap exercisepage">' + topbar(esc(name), 'train') +
+    (demoOf(name) ? videoDemo(name) : '') +
+    '<div class="tags"><span>' + x.muscle + '</span>' + (x.also ? '<span>' + x.also + '</span>' : '') + (x.gear ? '<span>' + x.gear + '</span>' : '') + '<span>Rest ' + clock(restSeconds(name)) + '</span></div>' +
+    formNotes(name) +
+    musclesWorked(name) +
     repTable(name) +
     section('Your numbers', last ? '<div class="stats3"><div><b>' + (best ? toDisplay(best.weight) : '–') + '</b><span>best ' + unit() + '</span></div><div><b>' + last.sets.length + '</b><span>sets last time</span></div><div><b>' + Math.max(...last.sets.map(s => s.reps)) + '</b><span>top ' + (x.seconds ? 'seconds' : 'reps') + '</span></div></div>' + (history.length > 1 ? lineChart(history, unit()) : '') : empty('Log this exercise once and your numbers show up here.')) +
-    '<a class="btn soft-btn block" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' exercise form tutorial') + '" target="_blank" rel="noopener">' + icon('play') + 'Watch form videos on YouTube</a></div>';
+    '<a class="btn soft-btn block" href="' + searchVideos(name) + '" target="_blank" rel="noopener">' + icon('play') + 'Find more videos on YouTube</a></div>';
 }
 
 function screenBuilder() {
@@ -132,8 +179,8 @@ function screenWorkout() {
 function exerciseBlock(e, i) {
   const info = exInfo(e.name), advice = loadAdvice(e), last = lastPerformance(e.name), body = loadKind(e.name) === 'body';
   return '<article class="xblock' + (e.sets.length && e.sets.every(t => t.done) ? ' complete' : '') + '" data-exercise="' + i + '">' +
-    '<header><button class="thumbbtn" data-act="howto" data-name="' + esc(e.name) + '" aria-label="How to do ' + esc(e.name) + '">' + img(exThumb(e.name), 'thumb') + icon('info') + '</button>' +
-    '<div><h2>' + esc(e.name) + '</h2><p>' + (e.lo === e.hi ? e.lo : e.lo + '–' + e.hi) + (info.seconds ? ' seconds' : ' reps') + '</p></div>' +
+    '<header><button class="thumbbtn" data-act="howto" data-name="' + esc(e.name) + '" aria-label="How to do ' + esc(e.name) + '">' + img(exThumb(e.name), 'thumb') + icon(demoOf(e.name) ? 'play' : 'info') + '</button>' +
+    '<div><h2>' + esc(e.name) + '</h2><p>' + (e.lo === e.hi ? e.lo : e.lo + '–' + e.hi) + (info.seconds ? ' seconds' : ' reps') + (demoOf(e.name) ? '<button class="watch" data-act="howto" data-name="' + esc(e.name) + '">' + icon('play') + 'Watch video</button>' : '') + '</p></div>' +
     '<button class="chip" data-act="restStart" data-name="' + esc(e.name) + '" aria-label="Start rest timer">' + icon('timer') + clock(restSeconds(e.name)) + '</button></header>' +
     '<div class="tools">' + (body ? '' : btn('Warm-up', 'warmup', 'chip', 'data-i="' + i + '" aria-pressed="' + !!e.warmups?.length + '"')) + (loadKind(e.name) === 'bar' ? btn('Plates', 'plates', 'chip', 'data-i="' + i + '"') : '') + btn('Swap', 'swapSheet', 'chip', 'data-i="' + i + '"') + btn(S.exNotes[e.name] ? 'Edit note' : 'Note', 'noteSheet', 'chip', 'data-i="' + i + '"') + '</div>' +
     (S.exNotes[e.name] ? '<p class="exnote">' + esc(S.exNotes[e.name]) + '</p>' : '') +
@@ -329,7 +376,7 @@ function screenSettings() {
       '<p class="soft">BMI ' + bmi().toFixed(1) + ', estimated daily use ' + t.tdee + ' kcal. These are estimates, not medical advice.</p>') +
     section('Display', '<p class="soft">Weight units</p>' + segmented('unit', p.unit, [['kg', 'Kilograms'], ['lb', 'Pounds']]) + toggle('Dark appearance', p.dark, 'theme')) +
     section('Backup', '<p class="soft">Your phone can clear web app storage, so export a backup now and then. Photos and health entries are included.</p>' + btn('Export backup', 'exportData', 'soft-btn block') + btn('Export workouts as CSV', 'exportCsv', 'soft-btn block') + '<label class="btn soft-btn block">Restore from a backup<input type="file" accept=".json,application/json" data-change="import" hidden></label><p class="soft">Using about ' + (used / 1048576).toFixed(2) + ' MB of roughly 5 MB available.</p>' + btn('Erase all data', 'erase', 'ghost block dangertext')) +
-    '<p class="soft center">GymMate 2.2. Photos from Unsplash.</p></div>';
+    '<p class="soft center">GymMate 2.3. Photos from Unsplash.</p></div>';
 }
 
 function screenCoach() {

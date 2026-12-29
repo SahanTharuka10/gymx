@@ -3,7 +3,7 @@
    Photos are served by Unsplash (free Unsplash License) and cached for offline use. */
 
 const PHOTO_HOST = 'https://images.unsplash.com/photo-';
-const photoUrl = (id, size = 'hero') => PHOTO_HOST + id +
+const photoUrl = (id, size = 'hero') => id.startsWith('yt:') ? 'https://i.ytimg.com/vi/' + id.slice(3) + '.jpg' : PHOTO_HOST + id +
   (size === 'thumb' ? '?fm=webp&fit=crop&crop=faces,center&q=64&w=240&h=240'
     : size === 'card' ? '?fm=webp&fit=crop&crop=faces,center&q=66&w=720&h=480'
       : '?fm=webp&fit=crop&q=70&w=1000');
@@ -121,7 +121,7 @@ const BODYWEIGHT = ['Plank', 'Dead Bug', 'Push-up', 'Crunch', 'Lying Leg Raise']
 const BARBELL = ['Barbell Row', 'EZ Curl', 'Romanian Deadlift', 'Barbell Overhead Press', 'EZ Skull Crusher', 'Barbell Bench Press', 'Barbell Squat'];
 
 const exInfo = name => EXERCISES[name] || { muscle: 'Other', also: '', gear: '', photo: null, pose: null, rest: 90, steps: [] };
-const exThumb = name => exInfo(name).photo || DUMBBELLS;
+const exThumb = name => exInfo(name).photo || posterOf(name) || DUMBBELLS;
 
 /* Names typed by the person end up in page text, so markup characters are dropped. */
 const cleanName = (v, max = 48) => String(v ?? '').replace(/&/g, ' and ').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -183,6 +183,7 @@ const ALL_PHOTOS = () => {
     urls.add(photoUrl(exThumb(n), 'thumb'));
     if (EXERCISES[n].photo) { urls.add(photoUrl(EXERCISES[n].photo)); urls.add(photoUrl(EXERCISES[n].photo, 'card')); }
   });
+  Object.keys(EXERCISES).forEach(n => { if (posterOf(n)) urls.add(photoUrl(posterOf(n))); });
   FOODS.forEach(f => { urls.add(photoUrl(f.photo, 'thumb')); urls.add(photoUrl(f.photo, 'card')); });
   return [...urls];
 };

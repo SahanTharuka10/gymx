@@ -38,7 +38,7 @@ const ICONS = {
 const icon = (name, cls = '') => '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
 
 /* Photos are decorative; the surrounding text always names what they show. */
-const img = (id, size = 'card', position = '') => '<img class="ph" src="' + esc(photoUrl(id, size)) + '" alt="" crossorigin="anonymous" decoding="async" loading="' + (size === 'hero' ? 'eager' : 'lazy') + '"' + (position ? ' style="object-position:' + esc(position) + '"' : '') + '>';
+const img = (id, size = 'card', position = '') => '<img class="ph' + (id.startsWith('yt:') ? ' yt' : '') + '" src="' + esc(photoUrl(id, size)) + '" alt="" crossorigin="anonymous" decoding="async" loading="' + (size === 'hero' ? 'eager' : 'lazy') + '"' + (position ? ' style="object-position:' + esc(position) + '"' : '') + '>';
 
 /* The signature element: a progress ring drawn like a bumper plate. */
 function plate(pct, inner = '', cls = '', attrs = '') {
